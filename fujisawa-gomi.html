@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>藤沢ごみカレンダー</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e1117;
+    --surface: #161b27;
+    --border: #1f2937;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --burnable: #f97316;
+    --non-burnable: #3b82f6;
+    --recyclable: #22c55e;
+    --plastic: #a855f7;
+    --large: #ef4444;
+    --today-glow: rgba(255,255,255,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  header {
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  h1 span {
+    display: block;
+    font-size: 14px;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    margin-top: 4px;
+  }
+
+  /* Area info */
+  .area-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .area-badge {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .area-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* Today / Tomorrow cards */
+  .today-section {
+    margin-bottom: 28px;
+  }
+
+  .day-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .day-card.is-today {
+    background: var(--today-glow);
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .day-card.is-today::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  }
+
+  .day-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .day-date {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .trash-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    width: 100%;
+  }
+
+  .trash-tag .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .no-pickup {
+    color: var(--muted);
+    font-size: 12px;
+    padding-top: 4px;
+  }
+
+  /* Weekly schedule */
+  .week-section { margin-bottom: 28px; }
+
+  .week-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+
+  .week-row:last-child { border-bottom: none; }
+
+  .weekday {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 20px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+
+  .weekday.today-col {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .trash-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .trash-pill {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Color definitions */
+  .burnable   { background: rgba(249,115,22,0.15); color: #fb923c; }
+  .non-burnable { background: rgba(59,130,246,0.15); color: #60a5fa; }
+  .recyclable { background: rgba(34,197,94,0.15);  color: #4ade80; }
+  .plastic    { background: rgba(168,85,247,0.15); color: #c084fc; }
+  .large      { background: rgba(239,68,68,0.15);  color: #f87171; }
+
+  /* Legend */
+  .legend {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Time display */
+  .clock {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 24px;
+  }
+
+  /* Alert banner */
+  .alert {
+    background: rgba(249,115,22,0.1);
+    border: 1px solid rgba(249,115,22,0.3);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #fb923c;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .alert.show { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .day-card, .week-row, .legend { animation: fadeIn 0.4s ease both; }
+  .day-card:nth-child(2) { animation-delay: 0.05s; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">Fujisawa City</div>
+    <h1>ごみ収集
+      <span>収集日リマインダー</span>
+    </h1>
+  </header>
+
+  <div class="clock" id="clock">— / — —:——</div>
+
+  <div class="area-info">
+    <span class="area-badge">3ブロック</span>
+    <span class="area-name">藤沢本町（本町1〜4丁目）</span>
+  </div>
+
+  <div id="alertBanner" class="alert"></div>
+
+  <div class="today-section">
+    <div class="section-label">今日・明日</div>
+    <div class="day-cards" id="dayCards"></div>
+  </div>
+
+  <div class="week-section">
+    <div class="section-label">今週のスケジュール</div>
+    <div id="weekSchedule"></div>
+  </div>
+
+  <div class="legend">
+    <div class="section-label" style="margin-bottom:12px">凡例</div>
+    <div class="legend-grid">
+      <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div>燃えるごみ・ビン（月・木）</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c084fc"></div>プラ容器・廃食用油（火）</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div>カン・ペット・資源（水・金）</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>燃えないごみ・本（隔週金）</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 藤沢本町（3ブロック）公式スケジュール
+// 出典: 藤沢市 令和7年度3ブロック収集日程カレンダー
+// 可燃ごみ・ビン: 毎週月・木
+// プラスチック製容器包装・廃食用油・特定処理品目: 毎週火
+// 不燃ごみ・商品プラ・本雑がみ: 隔週金（第1・3金曜）
+// その他資源（新聞・缶・紙etc）: 隔週金（第2・4金曜）
+// カン・なべ類: 隔週水（偶数週）
+// ペットボトル: 隔週水（奇数週）
+
+const TRASH_INFO = {
+  burnable:     { label: '燃えるごみ', cls: 'burnable',     dot: '#fb923c' },
+  bin:          { label: 'ビン',       cls: 'burnable',     dot: '#fb923c' },
+  'non-burnable': { label: '燃えないごみ', cls: 'non-burnable', dot: '#60a5fa' },
+  paper:        { label: '本・雑がみ', cls: 'non-burnable', dot: '#60a5fa' },
+  resource:     { label: 'その他資源', cls: 'recyclable',   dot: '#4ade80' },
+  plastic:      { label: 'プラ容器',   cls: 'plastic',      dot: '#c084fc' },
+  oil:          { label: '廃食用油',   cls: 'plastic',      dot: '#c084fc' },
+  can:          { label: 'カン・なべ', cls: 'recyclable',   dot: '#4ade80' },
+  pet:          { label: 'ペットボトル', cls: 'recyclable', dot: '#4ade80' },
+};
+
+const WEEKDAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
+const WEEKDAYS_EN = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+
+// 指定日の収集品目を返す
+function getTrashForDate(date) {
+  const dow = date.getDay(); // 0=日...6=土
+  const result = [];
+
+  // 月・木: 燃えるごみ・ビン
+  if (dow === 1 || dow === 4) {
+    result.push('burnable');
+  }
+
+  // 火: プラ容器・廃食用油・特定処理品目
+  if (dow === 2) {
+    result.push('plastic', 'oil');
+  }
+
+  // 水: 隔週でカン or ペット
+  // 週番号（年始からの週）で奇偶判定
+  if (dow === 3) {
+    const weekNum = getWeekNumber(date);
+    if (weekNum % 2 === 0) {
+      result.push('can');
+    } else {
+      result.push('pet');
+    }
+  }
+
+  // 金: 隔週で不燃ごみ or その他資源
+  if (dow === 5) {
+    const weekNum = getWeekNumber(date);
+    if (weekNum % 2 === 1) {
+      result.push('non-burnable', 'paper');
+    } else {
+      result.push('resource');
+    }
+  }
+
+  return result;
+}
+
+function getWeekNumber(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+function formatDate(date) {
+  return `${date.getMonth()+1}/${date.getDate()}（${WEEKDAYS_JP[date.getDay()]}）`;
+}
+
+function renderTags(types) {
+  if (types.length === 0) return `<span class="no-pickup">収集なし</span>`;
+  return types.map(t => {
+    const info = TRASH_INFO[t];
+    return `<span class="trash-tag ${info.cls}"><span class="dot" style="background:${info.dot}"></span>${info.label}</span>`;
+  }).join('');
+}
+
+function renderPills(types) {
+  if (types.length === 0) return '<span style="color:#374151;font-size:11px;">—</span>';
+  return types.map(t => {
+    const info = TRASH_INFO[t];
+    return `<span class="trash-pill ${info.cls}">${info.label}</span>`;
+  }).join('');
+}
+
+function render() {
+  const now = new Date();
+  const today = new Date(now);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+
+  const todayTypes = getTrashForDate(today);
+  const tomorrowTypes = getTrashForDate(tomorrow);
+
+  // Alert
+  const alert = document.getElementById('alertBanner');
+  if (todayTypes.length > 0) {
+    alert.textContent = `🗑 今日は ${todayTypes.map(t=>TRASH_INFO[t].label).join('・')} の日です！`;
+    alert.classList.add('show');
+  } else if (tomorrowTypes.length > 0) {
+    alert.textContent = `📅 明日は ${tomorrowTypes.map(t=>TRASH_INFO[t].label).join('・')} の日です。準備しておきましょう。`;
+    alert.classList.add('show');
+  } else {
+    alert.classList.remove('show');
+  }
+
+  // Day cards
+  const dayCards = document.getElementById('dayCards');
+  dayCards.innerHTML = `
+    <div class="day-card is-today">
+      <div class="day-label">TODAY</div>
+      <div class="day-date">${formatDate(today)}</div>
+      ${renderTags(todayTypes)}
+    </div>
+    <div class="day-card">
+      <div class="day-label">TOMORROW</div>
+      <div class="day-date">${formatDate(tomorrow)}</div>
+      ${renderTags(tomorrowTypes)}
+    </div>
+  `;
+
+  // Weekly schedule (Mon–Sat starting from this week's Monday)
+  const weekSchedule = document.getElementById('weekSchedule');
+  const dayOfWeek = today.getDay();
+  const monday = new Date(today);
+  const diffToMon = (dayOfWeek === 0) ? -6 : 1 - dayOfWeek;
+  monday.setDate(monday.getDate() + diffToMon);
+
+  let html = '';
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const dow = d.getDay();
+    const isToday = d.toDateString() === today.toDateString();
+    const types = getTrashForDate(d);
+    const dateStr = `${d.getMonth()+1}/${d.getDate()}`;
+    html += `
+      <div class="week-row">
+        <div class="weekday ${isToday ? 'today-col' : ''}">${WEEKDAYS_EN[dow]}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;color:${isToday?'#e8eaf0':'#4b5563'};width:36px;flex-shrink:0">${dateStr}</div>
+        <div class="trash-tags-row">${renderPills(types)}</div>
+        ${isToday ? '<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:#6b7280;flex-shrink:0">← 今日</div>' : ''}
+      </div>
+    `;
+  }
+  weekSchedule.innerHTML = html;
+}
+
+function updateClock() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const str = `${now.getFullYear()}/${pad(now.getMonth()+1)}/${pad(now.getDate())}  ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById('clock').textContent = str;
+}
+
+// Init
+render();
+updateClock();
+setInterval(updateClock, 10000);
+</script>
+</body>
+</html>
