@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>藤沢ごみカレンダー</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ごみカレ">
+<meta name="theme-color" content="#0e1117">
+<link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -365,51 +371,138 @@ const TRASH_INFO = {
 const WEEKDAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
 const WEEKDAYS_EN = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
 
-// 指定日の収集品目を返す
+// 公式カレンダーから抽出した正確な日付データ（令和7〜8年度）
+// カン・なべ類の収集日
+const CAN_DATES = new Set([
+  '2025-04-02','2025-04-16','2025-04-30',
+  '2025-05-14','2025-05-28',
+  '2025-06-11','2025-06-25',
+  '2025-07-09','2025-07-23',
+  '2025-08-06','2025-08-20',
+  '2025-09-03','2025-09-17',
+  '2025-10-01','2025-10-15','2025-10-29',
+  '2025-11-12','2025-11-26',
+  '2025-12-10','2025-12-24',
+  '2026-01-07','2026-01-21',
+  '2026-02-04','2026-02-18',
+  '2026-03-04','2026-03-18',
+  '2026-04-08','2026-04-22',
+  '2026-05-06','2026-05-20',
+  '2026-06-03','2026-06-17',
+  '2026-07-01','2026-07-15','2026-07-29',
+  '2026-08-12','2026-08-26',
+  '2026-09-09','2026-09-23',
+  '2026-10-07','2026-10-21',
+  '2026-11-04','2026-11-18',
+  '2026-12-02','2026-12-16','2026-12-30',
+]);
+
+// ペットボトルの収集日
+const PET_DATES = new Set([
+  '2025-04-09','2025-04-23',
+  '2025-05-07','2025-05-21',
+  '2025-06-04','2025-06-18',
+  '2025-07-02','2025-07-16','2025-07-30',
+  '2025-08-13','2025-08-27',
+  '2025-09-10','2025-09-24',
+  '2025-10-08','2025-10-22',
+  '2025-11-05','2025-11-19',
+  '2025-12-03','2025-12-17','2025-12-31',
+  '2026-01-14','2026-01-28',
+  '2026-02-11','2026-02-25',
+  '2026-03-11','2026-03-25',
+  '2026-04-01','2026-04-15','2026-04-29',
+  '2026-05-13','2026-05-27',
+  '2026-06-10','2026-06-24',
+  '2026-07-08','2026-07-22',
+  '2026-08-05','2026-08-19',
+  '2026-09-02','2026-09-16','2026-09-30',
+  '2026-10-14','2026-10-28',
+  '2026-11-11','2026-11-25',
+  '2026-12-09','2026-12-23',
+]);
+
+// 不燃ごみ・商品プラ・本雑がみの収集日
+const NONCOMBUSTIBLE_DATES = new Set([
+  '2025-04-04','2025-04-18',
+  '2025-05-02','2025-05-16','2025-05-30',
+  '2025-06-13','2025-06-27',
+  '2025-07-11','2025-07-25',
+  '2025-08-08','2025-08-22',
+  '2025-09-05','2025-09-19',
+  '2025-10-03','2025-10-17','2025-10-31',
+  '2025-11-14','2025-11-28',
+  '2025-12-12','2025-12-26',
+  '2026-01-09','2026-01-23',
+  '2026-02-06','2026-02-20',
+  '2026-03-06','2026-03-20',
+  '2026-04-10','2026-04-24',
+  '2026-05-08','2026-05-22',
+  '2026-06-05','2026-06-19',
+  '2026-07-03','2026-07-17','2026-07-31',
+  '2026-08-14','2026-08-28',
+  '2026-09-11','2026-09-25',
+  '2026-10-09','2026-10-23',
+  '2026-11-06','2026-11-20',
+  '2026-12-04','2026-12-18',
+]);
+
+// その他資源の収集日
+const RESOURCE_DATES = new Set([
+  '2025-04-11','2025-04-25',
+  '2025-05-09','2025-05-23',
+  '2025-06-06','2025-06-20',
+  '2025-07-04','2025-07-18',
+  '2025-08-01','2025-08-15','2025-08-29',
+  '2025-09-12','2025-09-26',
+  '2025-10-10','2025-10-24',
+  '2025-11-07','2025-11-21',
+  '2025-12-05','2025-12-19',
+  '2026-01-16','2026-01-30',
+  '2026-02-13','2026-02-27',
+  '2026-03-13','2026-03-27',
+  '2026-04-03','2026-04-17',
+  '2026-05-01','2026-05-15','2026-05-29',
+  '2026-06-12','2026-06-26',
+  '2026-07-10','2026-07-24',
+  '2026-08-07','2026-08-21',
+  '2026-09-04','2026-09-18',
+  '2026-10-02','2026-10-16','2026-10-30',
+  '2026-11-13','2026-11-27',
+  '2026-12-11','2026-12-25',
+]);
+
+function toDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,'0');
+  const d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+
 function getTrashForDate(date) {
-  const dow = date.getDay(); // 0=日...6=土
+  const dow = date.getDay();
+  const key = toDateKey(date);
   const result = [];
 
-  // 月・木: 燃えるごみ・ビン
-  if (dow === 1 || dow === 4) {
-    result.push('burnable');
-  }
+  // 月・木: 燃えるごみ・ビン（毎週）
+  if (dow === 1 || dow === 4) result.push('burnable');
 
-  // 火: プラ容器・廃食用油・特定処理品目
-  if (dow === 2) {
-    result.push('plastic', 'oil');
-  }
+  // 火: プラ容器・廃食用油（毎週）
+  if (dow === 2) result.push('plastic', 'oil');
 
-  // 水: 隔週でカン or ペット
-  // 週番号（年始からの週）で奇偶判定
+  // 水: カン or ペット（日付で判定）
   if (dow === 3) {
-    const weekNum = getWeekNumber(date);
-    if (weekNum % 2 === 0) {
-      result.push('can');
-    } else {
-      result.push('pet');
-    }
+    if (CAN_DATES.has(key)) result.push('can');
+    else if (PET_DATES.has(key)) result.push('pet');
   }
 
-  // 金: 隔週で不燃ごみ or その他資源
+  // 金: 不燃ごみ or その他資源（日付で判定）
   if (dow === 5) {
-    const weekNum = getWeekNumber(date);
-    if (weekNum % 2 === 1) {
-      result.push('non-burnable', 'paper');
-    } else {
-      result.push('resource');
-    }
+    if (NONCOMBUSTIBLE_DATES.has(key)) result.push('non-burnable', 'paper');
+    else if (RESOURCE_DATES.has(key)) result.push('resource');
   }
 
   return result;
-}
-
-function getWeekNumber(date) {
-  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
 }
 
 function formatDate(date) {
@@ -506,6 +599,11 @@ function updateClock() {
 render();
 updateClock();
 setInterval(updateClock, 10000);
+
+// PWA Service Worker登録
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
 </script>
 </body>
 </html>
